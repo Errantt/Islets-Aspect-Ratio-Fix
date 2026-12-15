@@ -110,7 +110,6 @@ MIT. See `LICENSE`.
 
 ## Credits
 
-- **Errant**: direction and testing.
-- **Kyle Thompson**: Islets.
+- **Kyle Thompson**: Islets. Thanks for the amazing game! 
 - **MinHook** (Tsuda Kageyu): the function hooking library, BSD 2-Clause License
   (see `third_party/minhook/LICENSE.txt`).
