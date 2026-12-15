@@ -69,7 +69,7 @@ TEST(proxy_has_version_information) {
         text = flat;
         CHECK(text.find(L"ProductName|Islets Ultrawide Fix") != std::wstring::npos);
         CHECK(text.find(L"CompanyName|Errant") != std::wstring::npos);
-        CHECK(text.find(L"FileVersion|1.0.1") != std::wstring::npos);
+        CHECK(text.find(L"FileVersion|1.0.2") != std::wstring::npos);
         CHECK(text.find(L"OriginalFilename|version.dll") != std::wstring::npos);
     }
     FreeLibrary(m);

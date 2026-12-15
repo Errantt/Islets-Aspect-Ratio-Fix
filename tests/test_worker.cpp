@@ -20,44 +20,66 @@ static std::string readLog(const fs::path& dir = binDir()) {
     return std::string(std::istreambuf_iterator<char>(f), {});
 }
 
-// Runs only inside the child process started below: loads the proxy and waits for READY.
+// Runs only inside the child process started below: loads the proxy, checks a
+// forwarded export works, and (as Islets.exe) waits for READY.
 TEST(zchild_load_proxy) {
     if (!std::getenv("IUF_CHILD")) return;
     HMODULE m = LoadLibraryExW((binDir() / "version.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     CHECK(m != nullptr);
-    for (int i = 0; i < 100 && readLog().find("READY") == std::string::npos; ++i)
+    if (!m) return;
+    using Fn = DWORD(WINAPI*)(LPCWSTR, LPDWORD);
+    auto fn = reinterpret_cast<Fn>(GetProcAddress(m, "GetFileVersionInfoSizeW"));
+    DWORD h = 0;
+    CHECK(fn && fn(L"kernel32.dll", &h) > 0);
+    wchar_t self[MAX_PATH];
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    const bool game = _wcsicmp(fs::path(self).filename().c_str(), L"Islets.exe") == 0;
+    for (int i = 0; i < (game ? 100 : 10) && readLog().find("READY") == std::string::npos; ++i)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
 }
 
-// Review Focus 2: in a process that is not the game, nothing resolves; the DLL must
-// log every name as MISSING, install no hooks and say READY 0 hooks.
-TEST(worker_fails_safe_outside_the_game) {
-    if (std::getenv("IUF_CHILD")) return;
-    // Fresh folder so this process's own copy of the DLL (loaded by other tests) can't hold the log.
-    fs::path dir = fs::temp_directory_path() / "iuf_worker_test";
+namespace {
+// A fresh folder with this test exe (renamed), the DLL and an INI; runs the child there.
+DWORD runChild(const fs::path& dir, const wchar_t* exeName) {
     fs::remove_all(dir);
     fs::create_directories(dir);
-    fs::copy_file(binDir() / "core_tests.exe", dir / "core_tests.exe");
+    fs::copy_file(binDir() / "core_tests.exe", dir / exeName);
     fs::copy_file(binDir() / "version.dll", dir / "version.dll");
     std::ofstream(dir / "IsletsUltrawideFix.ini") << "[Debug]\nTrace=1\nMaxLogMB=5\nResolveTimeoutMs=300\n";
-
-    std::wstring cmd = L"\"" + (dir / "core_tests.exe").wstring() + L"\" zchild_load_proxy";
+    std::wstring cmd = L"\"" + (dir / exeName).wstring() + L"\" zchild_load_proxy";
     SetEnvironmentVariableW(L"IUF_CHILD", L"1");
     STARTUPINFOW si{sizeof si};
     PROCESS_INFORMATION pi{};
     BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi);
     SetEnvironmentVariableW(L"IUF_CHILD", nullptr);
-    CHECK(ok);
-    if (!ok) return;
+    if (!ok) return 99;
     WaitForSingleObject(pi.hProcess, 20000);
     DWORD code = 1;
     GetExitCodeProcess(pi.hProcess, &code);
     CloseHandle(pi.hProcess);
     CloseHandle(pi.hThread);
-    CHECK(code == 0);
+    return code;
+}
+}  // namespace
 
+// In any process but the game the DLL only forwards: no thread, no log, no hooks.
+TEST(worker_does_nothing_outside_the_game) {
+    if (std::getenv("IUF_CHILD")) return;
+    fs::path dir = fs::temp_directory_path() / "iuf_worker_other";
+    CHECK(runChild(dir, L"other.exe") == 0);
+    CHECK(!fs::exists(dir / "IsletsUltrawideFix.log"));
+}
+
+// In an exe named like the game but without its code, nothing resolves: every name
+// is MISSING, no hooks, READY 0 hooks, and the worker stops (nothing to keep live).
+TEST(worker_fails_safe_in_a_lookalike_game) {
+    if (std::getenv("IUF_CHILD")) return;
+    fs::path dir = fs::temp_directory_path() / "iuf_worker_test";
+    const DWORD start = GetTickCount();
+    CHECK(runChild(dir, L"Islets.exe") == 0);
+    CHECK(GetTickCount() - start < 5000);  // no waiting out lookups in an unpacked exe
     std::string text = readLog(dir);
-    CHECK(text.find("Islets Ultrawide Fix 1.0.1") != std::string::npos);
+    CHECK(text.find("Islets Ultrawide Fix 1.0.2") != std::string::npos);
     // Which DLL build wrote the log (Steam needs x86, Epic x64).
     CHECK(text.find(sizeof(void*) == 8 ? "(x64)" : "(x86)") != std::string::npos);
     CHECK(text.find("packer=none") != std::string::npos);
@@ -65,6 +87,7 @@ TEST(worker_fails_safe_outside_the_game) {
     CHECK(text.find("MISSING gml_Script_set_resolution") != std::string::npos);
     CHECK(text.find("MISSING camera_set_view_size") != std::string::npos);
     CHECK(text.find("READY 0 hooks") != std::string::npos);
+    CHECK(text.find("nothing hooked; stopping") != std::string::npos);
     CHECK(text.find("log: ") != std::string::npos);
     // The live [Display] state and detected screen size are logged at startup.
     CHECK(text.find("DISPLAY enabled=1") != std::string::npos);

@@ -12,6 +12,7 @@
 #include "core/inline_draw.h"
 #include "core/config.h"
 #include "core/diag.h"
+#include "core/ini_watch.h"
 #include "core/log.h"
 #include "core/paths.h"
 #include "core/pe_image.h"
@@ -22,7 +23,7 @@
 #include "hooks/trace.h"
 #include "proxy/proxy.h"
 
-#define IUF_VERSION "1.0.1"
+#define IUF_VERSION "1.0.2"
 #ifdef _WIN64
 #define IUF_ARCH "x64"
 #else
@@ -125,7 +126,7 @@ DWORD WINAPI worker(LPVOID) {
     for (;;) {
         if (!scripts) scripts = YycScripts::build(*img);
         if (!builtins) builtins = Builtins::build(*img, kTracedBuiltins);
-        if ((scripts && builtins) || !timeLeft()) break;
+        if ((scripts && builtins) || !gate::retryLookups(b.packer) || !timeLeft()) break;
         Sleep(100);
     }
     Log::line("lookup took " + std::to_string(GetTickCount() - start) + " ms; scripts table " +
@@ -227,12 +228,19 @@ DWORD WINAPI worker(LPVOID) {
     }
     Log::line("READY " + std::to_string(trace::hookCount()) + " hooks");
 
-    // Live INI: re-read [Display] every second; log the state whenever it changes.
+    if (!trace::hookCount()) { Log::line("nothing hooked; stopping"); return 0; }
+
+    // Live INI: re-read [Display] when its folder changes (the INI saved); log the state
+    // whenever it changes. With tracing, also flush repeat counts once a second.
+    IniWatch watch(modulePath(g_self).parent_path().wstring());
+    if (!watch.ok()) Log::line("live settings unavailable (no change notification); restart to apply INI edits");
+    if (!watch.ok() && !cfg.trace) return 0;
     for (;;) {
-        Sleep(1000);
-        display::publish(display::loadSettings(ini));
-        if (std::string now = display::describe(); now != displayState) { Log::line(now); displayState = now; }
-        Log::tick();
+        if (watch.ok() ? watch.wait(cfg.trace ? 1000 : INFINITE) : (Sleep(1000), false)) {
+            display::publish(display::loadSettings(ini));
+            if (std::string now = display::describe(); now != displayState) { Log::line(now); displayState = now; }
+        }
+        if (cfg.trace) Log::tick();
     }
 }
 }  // namespace
@@ -242,7 +250,9 @@ BOOL WINAPI DllMain(HINSTANCE self, DWORD reason, LPVOID) {
         g_self = self;
         DisableThreadLibraryCalls(self);
         proxy::init();
-        if (HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr)) CloseHandle(t);
+        // Only inside the game; anywhere else this DLL just forwards version.dll.
+        if (paths::isGameExe(modulePath(nullptr).wstring()))
+            if (HANDLE t = CreateThread(nullptr, 0, worker, nullptr, 0, nullptr)) CloseHandle(t);
     }
     return TRUE;
 }

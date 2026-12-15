@@ -13,6 +13,8 @@
 namespace gate {
 using Bytes = std::array<uint8_t, 16>;
 bool safeToHook(std::string_view packer, bool builtinsResolved, bool targetsStable);
+// Keep retrying name lookups? Only while a packed exe may still be decrypting.
+inline bool retryLookups(std::string_view packer) { return packer != "none"; }
 // First 16 bytes of each target, read fault-safely; empty if any target is unreadable.
 std::vector<Bytes> snapshot(const PeImage& img, std::span<const uint64_t> vas);
 }  // namespace gate

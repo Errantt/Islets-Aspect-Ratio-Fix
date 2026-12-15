@@ -55,3 +55,11 @@ TEST(targets_dedupe_by_va) {
     CHECK(r.aliases[0] == std::make_pair(std::string("c"), std::string("a")));
     CHECK(r.aliases[1] == std::make_pair(std::string("e"), std::string("b")));
 }
+
+// Name lookups are retried only while a packed exe may still be decrypting; an
+// unpacked exe is final at load, so a miss is final too (no waiting around).
+TEST(gate_retries_lookups_only_for_packed_exes) {
+    CHECK(!gate::retryLookups("none"));
+    CHECK(gate::retryLookups("steamstub"));
+    CHECK(gate::retryLookups("unknown:.xyz"));
+}
