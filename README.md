@@ -73,7 +73,6 @@ alone and notes it in the log.
   from source if you'd rather not trust the download.
 - **Alt-Tab:** if the game opens at the wrong size at an unusual resolution, Alt-Tab
   out and back in.
-  ';
 
 ## Reporting a problem
 
