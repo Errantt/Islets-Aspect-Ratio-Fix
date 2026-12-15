@@ -1,0 +1,11 @@
+build/
+*.log
+*.CT.bak
+.superpowers/
+dist/phase0/
+build32/
+dist/test*/
+docs/
+__pycache__/
+dist/*/
+dist/*.zip
