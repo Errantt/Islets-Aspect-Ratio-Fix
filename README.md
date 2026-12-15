@@ -1,11 +1,9 @@
-# Islets Ultrawide Fix
+# Islets Aspect Ratio Fix
 
 ![Islets at 3440x1440 with the fix](images/screenshot.png)
 
 An aspect ratio fix for **Islets**: native support for ultrawide (21:9, 32:9) and
 taller screens (16:10, Steam Deck).
-
-By **Errant**.
 
 ## What it does
 
@@ -68,6 +66,7 @@ alone and notes it in the log.
 
 - **Map screen:** the map's dark backdrop only covers the 16:9 middle. You can see a
   bit more of the map past it, which is harmless.
+- **Background layer quirks:** Objects in the background layer sometimes move jerkier than intended by the vanilla game. 
 - **Windows Defender:** some antivirus programs flag `version.dll` because it loads
   into the game. Every proxy DLL fix gets this false positive. You can build the fix
   from source if you'd rather not trust the download.
@@ -79,7 +78,7 @@ alone and notes it in the log.
 1. Set `Trace=1` in the `[Debug]` section of the INI.
 2. Play until the problem shows, then quit.
 3. Send `IsletsUltrawideFix.log` (next to `Islets.exe`) with a screenshot, your
-   screen resolution and your store.
+   screen resolution and your store. A save would help as well. 
 
 Set `Trace` back to `0` afterwards. It writes a lot.
 
@@ -100,8 +99,8 @@ point elsewhere; without the game they're skipped.
 
 ## AI use disclosure
 
-This fix was written with the help of an AI assistant (Claude, by Anthropic), which
-did the reverse engineering and wrote the code. Errant directed the work, set the
+This fix was written with the help of an AI assistant (Claude), which
+did the reverse engineering and wrote the code. I directed the work, set the
 goals, and tested every build in the game on Steam, GOG and Epic, at 21:9 and 16:10.
 
 ## License
