@@ -65,14 +65,12 @@ alone and notes it in the log.
 ## Known issues
 
 - **Map screen:** the map's dark backdrop only covers the 16:9 middle. You can see a
-  bit more of the map past it, which is harmless.
+  bit more of the map past it. Would have liked to fix this but couldn't find a solution I was happy with.
 - **16:10 and 32:9 are less tested:** 16:10 has been tested a little bit but 32:9 is totally untested. It should work but consider it experimental. 
 - **Background layer quirks:** Objects in the background layer sometimes move jerkier than intended by the vanilla game. 
 - **Windows Defender:** some antivirus programs flag `version.dll` because it loads
   into the game. Every proxy DLL fix gets this false positive. You can build the fix
   from source if you'd rather not trust the download.
-- **Alt-Tab:** if the game opens at the wrong size at an unusual resolution, Alt-Tab
-  out and back in.
 
 ## Reporting a problem
 
