@@ -28,10 +28,10 @@ target_include_directories(minhook PUBLIC third_party/minhook/include)
 add_library(islets_core STATIC src/core/pe_image.cpp src/core/yyc_scripts.cpp src/core/diag.cpp
   src/core/builtins.cpp src/core/rvalue.cpp src/core/log.cpp src/core/config.cpp src/core/paths.cpp src/hooks/trace.cpp src/hooks/targets.cpp src/hooks/gate.cpp src/fix/display.cpp src/core/inline_draw.cpp)
 target_include_directories(islets_core PUBLIC src)
-target_link_libraries(islets_core PUBLIC bcrypt minhook)
+target_link_libraries(islets_core PUBLIC minhook)
 
 # The shipped proxy: version.dll
-add_library(version SHARED src/dllmain.cpp src/proxy/proxy.cpp ${IUF_STUBS} src/proxy/version.def)
+add_library(version SHARED src/dllmain.cpp src/proxy/proxy.cpp ${IUF_STUBS} src/proxy/version.def src/version.rc)
 target_include_directories(version PRIVATE src)
 target_link_libraries(version PRIVATE islets_core)
 if(CMAKE_SIZEOF_VOID_P EQUAL 8)

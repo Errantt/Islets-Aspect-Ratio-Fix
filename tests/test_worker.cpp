@@ -25,7 +25,7 @@ TEST(zchild_load_proxy) {
     if (!std::getenv("IUF_CHILD")) return;
     HMODULE m = LoadLibraryExW((binDir() / "version.dll").c_str(), nullptr, LOAD_WITH_ALTERED_SEARCH_PATH);
     CHECK(m != nullptr);
-    for (int i = 0; i < 100 && readLog().find("sha256=") == std::string::npos; ++i)
+    for (int i = 0; i < 100 && readLog().find("READY") == std::string::npos; ++i)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
 }
 
@@ -57,16 +57,14 @@ TEST(worker_fails_safe_outside_the_game) {
     CHECK(code == 0);
 
     std::string text = readLog(dir);
-    CHECK(text.find("Islets Ultrawide Fix 1.0.0") != std::string::npos);
+    CHECK(text.find("Islets Ultrawide Fix 1.0.1") != std::string::npos);
     // Which DLL build wrote the log (Steam needs x86, Epic x64).
     CHECK(text.find(sizeof(void*) == 8 ? "(x64)" : "(x86)") != std::string::npos);
     CHECK(text.find("packer=none") != std::string::npos);
-    CHECK(text.find("sha256=") != std::string::npos);
+    CHECK(text.find("sha256=") == std::string::npos);  // the game exe isn't read or hashed
     CHECK(text.find("MISSING gml_Script_set_resolution") != std::string::npos);
     CHECK(text.find("MISSING camera_set_view_size") != std::string::npos);
     CHECK(text.find("READY 0 hooks") != std::string::npos);
-    // Review: hashing the 41 MB exe must not delay hooks (startup calls matter most).
-    CHECK(text.find("READY") < text.find("sha256="));
     CHECK(text.find("log: ") != std::string::npos);
     // The live [Display] state and detected screen size are logged at startup.
     CHECK(text.find("DISPLAY enabled=1") != std::string::npos);

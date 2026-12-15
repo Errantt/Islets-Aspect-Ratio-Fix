@@ -9,7 +9,6 @@ TEST(diag_identifies_epic_build) {
     if (!img) { CHECK(false); return; }
     BuildInfo info = diag::identify(*img, bytes);
     CHECK(info.packer == "none");
-    CHECK(info.sha256.size() == 64);
     CHECK(info.size == bytes.size());
     CHECK(std::find(info.sections.begin(), info.sections.end(), ".mydata") != info.sections.end());
 }

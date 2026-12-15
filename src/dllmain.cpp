@@ -5,7 +5,6 @@
 #include <windows.h>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
 #include <optional>
 #include <string>
 #include <vector>
@@ -23,7 +22,7 @@
 #include "hooks/trace.h"
 #include "proxy/proxy.h"
 
-#define IUF_VERSION "1.0.0"
+#define IUF_VERSION "1.0.1"
 #ifdef _WIN64
 #define IUF_ARCH "x64"
 #else
@@ -56,14 +55,6 @@ bool openLog(const fs::path& gameDir, size_t maxBytes) {
         }
     }
     return false;
-}
-
-std::vector<uint8_t> readFile(const fs::path& p) {
-    std::ifstream f(p, std::ios::binary | std::ios::ate);
-    std::vector<uint8_t> bytes(f ? size_t(f.tellg()) : 0);
-    f.seekg(0);
-    if (!bytes.empty()) f.read(reinterpret_cast<char*>(bytes.data()), std::streamsize(bytes.size()));
-    return bytes;
 }
 
 // The [Display] switches act through these built-ins' arguments.
@@ -235,10 +226,6 @@ DWORD WINAPI worker(LPVOID) {
         if (trace::hookCount() && !trace::enableAll()) Log::line("ERROR enabling hooks failed");
     }
     Log::line("READY " + std::to_string(trace::hookCount()) + " hooks");
-
-    // Fingerprint the exe after hooking so startup calls aren't missed.
-    auto bytes = readFile(exe);
-    Log::line("build: sha256=" + diag::sha256Hex(bytes) + " size=" + std::to_string(bytes.size()));
 
     // Live INI: re-read [Display] every second; log the state whenever it changes.
     for (;;) {

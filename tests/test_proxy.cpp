@@ -52,3 +52,25 @@ TEST(proxy_real_path_is_system32) {
     }
     CHECK(foundReal);
 }
+
+// The shipped DLL says what it is (product, author, version) in its file properties.
+TEST(proxy_has_version_information) {
+    HMODULE m = LoadLibraryExW(builtProxyPath().c_str(), nullptr, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+    CHECK(m != nullptr);
+    if (!m) return;
+    HRSRC r = FindResourceW(m, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(16));  // RT_VERSION
+    CHECK(r != nullptr);
+    if (r) {
+        auto p = static_cast<const wchar_t*>(LockResource(LoadResource(m, r)));
+        std::wstring text(p, SizeofResource(m, r) / sizeof(wchar_t));
+        std::wstring flat;  // NULs (terminators and padding) become one separator
+        for (wchar_t c : text)
+            if (c || (!flat.empty() && flat.back() != L'|')) flat += c ? c : L'|';
+        text = flat;
+        CHECK(text.find(L"ProductName|Islets Ultrawide Fix") != std::wstring::npos);
+        CHECK(text.find(L"CompanyName|Errant") != std::wstring::npos);
+        CHECK(text.find(L"FileVersion|1.0.1") != std::wstring::npos);
+        CHECK(text.find(L"OriginalFilename|version.dll") != std::wstring::npos);
+    }
+    FreeLibrary(m);
+}
