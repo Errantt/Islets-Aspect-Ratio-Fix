@@ -1,5 +1,7 @@
 # Islets Ultrawide Fix
 
+![Islets at 3440x1440 with the fix](images/screenshot.png)
+
 An aspect ratio fix for **Islets**: native support for ultrawide (21:9, 32:9) and
 taller screens (16:10, Steam Deck).
 
