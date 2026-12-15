@@ -2,13 +2,13 @@
 
 ![Islets at 3440x1440 with the fix](images/screenshot.png)
 
-An aspect ratio fix for **Islets**: native support for ultrawide (21:9, 32:9) and
+An aspect ratio fix for **Islets**: native support for ultrawide (21:9) and
 taller screens (16:10, Steam Deck).
 
 ## What it does
 
 - **More of the world, never stretched.** Wider screens see more to the sides (Hor+);
-  16:10 and Steam Deck see more above and below (Vert+).
+  16:10 and Steam Deck see more above and below (Vert+). 
 - **Room edges stay hidden.** Where a room is smaller than your screen, black bars
   cover what's past its edge, so you never see unfinished space.
 - **The HUD moves to your screen's edges and corners.** Health goes top-left, shells
@@ -66,12 +66,14 @@ alone and notes it in the log.
 
 - **Map screen:** the map's dark backdrop only covers the 16:9 middle. You can see a
   bit more of the map past it, which is harmless.
+- **16:10 and 32:9 are less tested:** 16:10 has been tested a little bit but 32:9 is totally untested. It should work but consider it experimental. 
 - **Background layer quirks:** Objects in the background layer sometimes move jerkier than intended by the vanilla game. 
 - **Windows Defender:** some antivirus programs flag `version.dll` because it loads
   into the game. Every proxy DLL fix gets this false positive. You can build the fix
   from source if you'd rather not trust the download.
 - **Alt-Tab:** if the game opens at the wrong size at an unusual resolution, Alt-Tab
   out and back in.
+  ';
 
 ## Reporting a problem
 
